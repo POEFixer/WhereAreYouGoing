@@ -62,8 +62,11 @@ inline void SelectTargets(std::vector<Candidate>& c, size_t cap) {
 // Where a monster is going
 // ---------------------------------------------------------------------------
 
+// The game's Actor action flags (PluginSDK::ActorAction::Flags, raw). PoE2 1.0 inserted a flag at 0x400
+// and moved "using an ability" up to 0x800; the moving (0x80) and running (0x1000) bits did not move
+// (read from the 1.0 client's own Actor code). 0x400 alone is not a skill in use on 1.0.
 constexpr int kActionMoving = 0x80;          // every moving action carries it (run 0x1080, 0x2080, 0x2082)
-constexpr int kActionUsingAbility = 0x400;   // a skill (attack or spell) is being used
+constexpr int kActionUsingAbility = 0x800;   // a skill (attack or spell) is being used (0x400 before 1.0)
 constexpr float kMinDestCells = 2.0f;        // closer than this: the monster is already there
 constexpr float kMaxDestCells = 250.0f;      // farther than this: not a real target (about two screens)
 constexpr int   kMaxRouteNodes = 64;

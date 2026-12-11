@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+
+- Path of Exile 2 1.0: the line to a monster's skill target follows the game's new action flags again (a monster using a skill was no longer recognised).
+
 ## 1.0.5
 
 - Built with the current plugin SDK headers (desktop 396: the Well of Souls offers; desktop 395: merchant tab listings and item granted skills). Nothing changes in what the plugin does.
