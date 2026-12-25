@@ -15,9 +15,8 @@ namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
 constexpr float kProbeWorld = 20.0f;   // world units: how far the ground's local shape is probed
-// Closed outlines centred on their path (ImGui 1.93 strokes a closed shape inside
-// by default, and takes the thickness before the flags): the dark edge then shows
-// on both sides of the coloured line.
+// Closed outlines centred on their path, so the dark edge shows on both sides of the
+// coloured line (ImGui 1.93 strokes a closed shape inside by default).
 constexpr ImDrawFlags kClosedCentered = ImDrawFlags_Closed | ImDrawFlags_StrokeCenter;
 
 ImU32 ToU32(const Color4& c) {
@@ -62,9 +61,9 @@ float Dist(V2 a, V2 b) {
     return std::sqrt(dx * dx + dy * dy);
 }
 
-// One straight stroke. ImGui 1.93's AddLine has no half-pixel offset any more, so
-// an exactly horizontal or vertical line is drawn with AddLineH / AddLineV on a
-// whole pixel (crisp); any other angle is antialiased anyway.
+// One straight stroke. ImGui 1.93's AddLine adds no half-pixel offset, so a
+// horizontal or vertical line is drawn with AddLineH / AddLineV on a whole pixel to
+// stay crisp; any other angle is antialiased anyway.
 void Segment(ImDrawList* dl, V2 a, V2 b, ImU32 col, float thickness) {
     if (std::fabs(a.y - b.y) < 0.5f) {
         dl->AddLineH(std::min(a.x, b.x), std::max(a.x, b.x), PluginUi::SnapPx(0.5f * (a.y + b.y)), col, thickness,
@@ -94,12 +93,9 @@ void RingPoints(const RingShape& shape, V2 centre, const GroundBasis& b, float r
 
 void DrawOverlay(const PluginSDK::Context& ctx, const Settings& s, Tracker& tracker, OverlayStats& stats) {
     const auto t0 = std::chrono::steady_clock::now();
-    stats.rings = stats.lines = stats.offScreen = 0;
+    stats = OverlayStats{};
     std::vector<Target>& targets = tracker.Targets();
-    if (tracker.Suppressed() || targets.empty()) {
-        stats.lastFrameUs = 0.0;
-        return;
-    }
+    if (tracker.Suppressed() || targets.empty()) return;
     const PluginSDK::ScreenSize screen = ctx.Game.GetScreenSize();
     if (!(screen.Width > 0.0f) || !(screen.Height > 0.0f)) return;
     ImDrawList* dl = ImGui::GetBackgroundDrawList();

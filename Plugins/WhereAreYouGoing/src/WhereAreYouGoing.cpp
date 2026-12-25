@@ -19,6 +19,7 @@
 #include "../../../POEFixer/imgui/imgui.h"
 #include "../../../POEFixer/imgui/imgui_internal.h"   // ImTextInitClassifiers
 
+#include "AtomicFile.h"
 #include "Overlay.h"
 #include "Settings.h"
 #include "SettingsUi.h"
@@ -33,7 +34,7 @@
 POEFIXER_PLUGIN_INFO(
     "WhereAreYouGoing",
     "Where Are You Going",
-    "1.0.6",
+    "1.0.7",
     "KaiEKum, POEFixer",
     "Draws a ring on the ground around rare and unique monsters (or any rarity you pick) and can show a line to where each one is going.")
 
@@ -49,6 +50,7 @@ public:
         BindImGui();
         LoadSettings();
         m_Tracker.Reset();
+        m_OverlayStats = OverlayStats{};
         m_Start = std::chrono::steady_clock::now();
         m_Enabled = true;
     }
@@ -114,13 +116,21 @@ public:
                 m_LoadRetriesLeft = 0;   // the player's edit wins over a later read
                 KeepUnreadableCopy(DirectoryPath());
             }
-            if (Save(DirectoryPath(), json)) {
+            DWORD error = 0;
+            if (Save(DirectoryPath(), json, &error)) {
                 m_LastSaved = std::move(json);
+                if (m_SaveFailed) {
+                    m_SaveFailed = false;
+                    ctx()->Log.Info("Where Are You Going: config/settings.json saved on a later attempt");
+                }
                 if (m_LoadBlocked) {
                     m_LoadBlocked = false;
                     ctx()->Log.Warn("Where Are You Going: replaced the unreadable config/settings.json after a "
                                     "settings change (a copy was kept as .unreadable where possible)");
                 }
+            } else if (!m_SaveFailed) {
+                m_SaveFailed = true;   // one line until a save works again, not one per attempt
+                ctx()->Log.Warn(AtomicFile::WriteFailedText("Where Are You Going", "config/settings.json", error).c_str());
             }
         } catch (const std::exception&) {
             // Out of memory while serialising: keep the previous file.
@@ -131,10 +141,10 @@ private:
     bool BindImGui() const {
         if (ctx()->ImGuiContext) ImGui::SetCurrentContext(static_cast<ImGuiContext*>(ctx()->ImGuiContext));
         if (!ImGui::GetCurrentContext()) return false;
-        // ImGui 1.93 keeps its word-wrap character table in a static of each ImGui
-        // copy, filled only when that copy builds a font atlas. This DLL never
-        // does (it draws with the host's context), so without this every wrapped
-        // text and tooltip breaks mid-word. Cheap: returns at once when filled.
+        // ImGui keeps its word-wrap character table in a static of each ImGui copy,
+        // filled only when that copy builds a font atlas. This DLL never does (it
+        // draws with the host's context), so without this call wrapped texts and
+        // tooltips break mid-word. Returns at once when filled.
         ImTextInitClassifiers();
         return true;
     }
@@ -144,6 +154,8 @@ private:
     }
 
     void LoadSettings() {
+        m_Loaded = false;
+        m_SaveFailed = false;
         m_LoadBlocked = false;
         m_LoadRetriesLeft = kLoadRetries;
         m_LoadRetryAt = std::chrono::steady_clock::now() + kLoadRetryEvery;
@@ -152,9 +164,22 @@ private:
             const LoadSource src = Load(DirectoryPath(), loaded);
             AdoptLoaded(src, std::move(loaded));
         } catch (const std::exception&) {
+            UseDefaultsAfterFailedLoad();
+        }
+    }
+
+    // The load ran out of memory: the file is the player's and stays as it is, like
+    // one that could not be read. Defaults in memory, and it is read again shortly.
+    void UseDefaultsAfterFailedLoad() {
+        m_LoadBlocked = true;
+        m_Loaded = false;   // should this fail too, nothing is ever written
+        try {
             m_Settings = Settings{};
-            m_LastSaved = ToJson(m_Settings);   // nothing is written until a setting changes
+            m_LastSaved = ToJson(m_Settings);
             m_Loaded = true;
+            ctx()->Log.Warn("Where Are You Going: not enough memory to read config/settings.json; using defaults without "
+                            "overwriting it, reading it again shortly");
+        } catch (const std::exception&) {
         }
     }
 
@@ -194,8 +219,8 @@ private:
         }
     }
 
-    // A settings file that was locked at load is read again a few times; the
-    // read is a small file every few seconds, and stops once a setting changes.
+    // A settings file that could not be read at load is read again every
+    // kLoadRetryEvery, at most kLoadRetries times, until a setting changes.
     void RetryBlockedLoad() {
         if (!m_LoadBlocked || m_LoadRetriesLeft <= 0 || m_Dirty) return;
         const auto now = std::chrono::steady_clock::now();
@@ -233,6 +258,7 @@ private:
     bool         m_LoadBlocked = false;   // the file exists but was unreadable at load
     int          m_LoadRetriesLeft = 0;
     std::chrono::steady_clock::time_point m_LoadRetryAt{};
+    bool         m_SaveFailed = false;    // the last save failed and was logged
     bool         m_Dirty = false;
     bool         m_Enabled = false;
 };

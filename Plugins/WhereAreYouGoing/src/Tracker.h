@@ -1,23 +1,20 @@
 // Finds the monsters to ring and keeps what the overlay needs about them.
 //
-// Every "Look for monsters every" interval one pass takes the monster list (the
-// host drops every other entity type before the SDK copies any strings), keeps
-// the monsters of the ticked rarities, the most important first up to the cap,
-// and merges them into the target list so per-monster reads survive. Between
-// passes only the targets that were on screen are refreshed: their position
-// every frame (one small read each, when "Follow monsters every frame" is on)
-// and, with destination lines on, their current action and route about ten
-// times a second, a few targets per frame within a time budget. Everything runs
-// on the render thread inside DrawUI; there is no worker thread to stop.
+// Every scanIntervalMs one pass takes the monster list (every other entity type is
+// dropped before the SDK copies any strings), keeps the monsters of the ticked
+// rarities, the most important first up to the cap, and merges them into the
+// target list so per-monster reads survive. Between passes only the targets that
+// were on screen are refreshed: their position every frame (followEveryFrame) and,
+// with destination lines on, their action and route about ten times a second, a few
+// targets per frame within a time budget. Everything runs on the render thread
+// inside DrawUI.
 #pragma once
 
 #include "../../../POEFixer/plugin_sdk/PluginSDK.h"
 #include "Logic.h"
 #include "Settings.h"
 
-#include <chrono>
 #include <cstdint>
-#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -74,7 +71,6 @@ public:
     void Tick(const PluginSDK::Context& ctx, const Settings& s, double now);
 
     std::vector<Target>& Targets() { return m_Targets; }
-    const std::vector<Target>& Targets() const { return m_Targets; }
     // Town, hideout or no area: draw nothing.
     bool Suppressed() const { return m_Suppressed; }
     const TrackerStats& Stats() const { return m_Stats; }

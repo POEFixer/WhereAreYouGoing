@@ -12,10 +12,6 @@
 
 namespace Wayg {
 
-// ---------------------------------------------------------------------------
-// Which monsters get a ring
-// ---------------------------------------------------------------------------
-
 // The fields of a PluginSDK::Entity the filter needs.
 struct MonsterView {
     bool  valid = false;
@@ -58,15 +54,11 @@ inline void SelectTargets(std::vector<Candidate>& c, size_t cap) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Where a monster is going
-// ---------------------------------------------------------------------------
-
-// The game's Actor action flags (PluginSDK::ActorAction::Flags, raw). PoE2 1.0 inserted a flag at 0x400
-// and moved "using an ability" up to 0x800; the moving (0x80) and running (0x1000) bits did not move
-// (read from the 1.0 client's own Actor code). 0x400 alone is not a skill in use on 1.0.
+// The game's raw Actor action flags (PluginSDK::ActorAction::Flags), read from the PoE2 1.0 client's own
+// Actor code. 0x400 is not a skill in use: it meant that only before 1.0, which put another flag there.
+// ActorAction::IsUsingAbility (PluginSDK.h) tests the same 0x800: a patch that moves the bit changes both.
 constexpr int kActionMoving = 0x80;          // every moving action carries it (run 0x1080, 0x2080, 0x2082)
-constexpr int kActionUsingAbility = 0x800;   // a skill (attack or spell) is being used (0x400 before 1.0)
+constexpr int kActionUsingAbility = 0x800;   // a skill (attack or spell) is being used
 constexpr float kMinDestCells = 2.0f;        // closer than this: the monster is already there
 constexpr float kMaxDestCells = 250.0f;      // farther than this: not a real target (about two screens)
 constexpr int   kMaxRouteNodes = 64;
@@ -131,10 +123,6 @@ inline float PickGroundZ(float terrainHeight, float unitZ) {
     return std::fabs(terrainHeight - unitZ) <= 1000.0f ? terrainHeight : unitZ;
 }
 
-// ---------------------------------------------------------------------------
-// Positions read every frame
-// ---------------------------------------------------------------------------
-
 // A fresh position is believed only when it is a real reading and the monster
 // could have got there since the last good one (a monster that despawned can
 // leave stale or reused memory behind).
@@ -146,10 +134,6 @@ inline bool PositionPlausible(float oldX, float oldY, float x, float y, float z,
     const double maxMove = 250.0 + 2000.0 * dt;
     return dx * dx + dy * dy <= maxMove * maxMove;
 }
-
-// ---------------------------------------------------------------------------
-// A ring flat on the ground, in screen space
-// ---------------------------------------------------------------------------
 
 struct V2 {
     float x = 0.0f, y = 0.0f;
@@ -193,11 +177,10 @@ inline float ResolutionScale(float screenHeight) {
     return std::clamp(screenHeight / 1080.0f, 0.5f, 4.0f);
 }
 
-// Halvings FarthestVisible gets in the overlay. The end it finds lies at most 1/4096
-// of the segment before where the line really leaves the screen: under a pixel for
-// a line whose full length would span up to 4096 px on screen, so the line reaches
-// the edge and does not jump as the monster moves. One projection per halving, and
-// only for a line whose end is off screen.
+// Halvings FarthestVisible gets in the overlay, one projection each. The end it finds
+// lies at most 1/4096 of the segment before the screen's edge: under a pixel for a line
+// that would span 4096 px, so the line reaches the edge and does not jump as the
+// monster moves.
 constexpr int kClipSteps = 12;
 
 // The farthest point of a world segment that is still on screen, when its start

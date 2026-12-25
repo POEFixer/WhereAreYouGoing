@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7
+
+- Settings that cannot be saved are named in the program log with the cause, and a power loss right after a change no longer empties them.
+
 ## 1.0.6
 
 - Path of Exile 2 1.0: the line to a monster's skill target follows the game's new action flags again (a monster using a skill was no longer recognised).

@@ -1,6 +1,7 @@
 #include "Tracker.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 namespace Wayg {

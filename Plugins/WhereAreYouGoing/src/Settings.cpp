@@ -29,7 +29,7 @@ double Tidy(float v) { return std::round(static_cast<double>(v) * 10000.0) / 100
 
 std::string Key(int rarity, const char* field) { return std::string(RarityKey(rarity)) + field; }
 
-// ---- field readers that never throw: a key with the wrong type is ignored ----
+// Field readers: a key with the wrong type is ignored.
 bool ReadBool(const json& j, const std::string& key, bool& v) {
     auto it = j.find(key);
     if (it == j.end() || !it->is_boolean()) return false;
@@ -51,7 +51,7 @@ bool ReadInt(const json& j, const std::string& key, int& v) {
     return true;
 }
 
-// Every key the original plugin wrote (and the two legacy ones it still read).
+// Every key the original plugin wrote, and the older "show<Rarity>" and "alpha" it still read.
 bool HasUpstreamKey(const json& j) {
     static const char* const kGlobal[] = { "showMovementLines", "movementLineMultiplier", "movementLineThickness",
                                            "destinationMarkerRadius", "useFreshRenderPosition", "scanIntervalMs",
@@ -204,9 +204,12 @@ void KeepUnreadableCopy(const std::filesystem::path& pluginDir) {
     ::CopyFileW(path.c_str(), aside.c_str(), FALSE);
 }
 
-bool Save(const std::filesystem::path& pluginDir, const std::string& jsonText) {
-    if (pluginDir.empty()) return false;
-    return AtomicFile::WriteAll(SettingsPath(pluginDir), jsonText);
+bool Save(const std::filesystem::path& pluginDir, const std::string& jsonText, unsigned long* error) {
+    if (pluginDir.empty()) {
+        if (error) *error = ERROR_PATH_NOT_FOUND;
+        return false;
+    }
+    return AtomicFile::WriteAll(SettingsPath(pluginDir), jsonText, error);
 }
 
 } // namespace Wayg

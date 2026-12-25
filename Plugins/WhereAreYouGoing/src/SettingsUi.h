@@ -1,5 +1,4 @@
-// The Where Are You Going tab in the host's Plugins window. One small function
-// per card.
+// The Where Are You Going tab in the host's Plugins window.
 #pragma once
 
 #include "Overlay.h"

@@ -55,7 +55,7 @@ struct Settings {
     bool hideWhenMenuVisible = false;
 
     // Performance
-    bool followEveryFrame = true;   // upstream "useFreshRenderPosition"
+    bool followEveryFrame = true;   // file key "useFreshRenderPosition"
     int  scanIntervalMs = 250;
     int  maxTargets = 48;
     int  ringSegments = 18;
@@ -84,7 +84,8 @@ enum class LoadSource { Json, Upstream, Defaults, CorruptJson, Unreadable };
 
 // `pluginDir` is the folder the DLL lives in; the file is <pluginDir>/config/settings.json.
 LoadSource Load(const std::filesystem::path& pluginDir, Settings& out);
-bool Save(const std::filesystem::path& pluginDir, const std::string& json);
+// `error` (optional) gets the Windows error (a DWORD) when the file could not be written.
+bool Save(const std::filesystem::path& pluginDir, const std::string& json, unsigned long* error = nullptr);
 // Best effort: copies an unreadable settings.json to settings.json.unreadable
 // before the first save replaces it.
 void KeepUnreadableCopy(const std::filesystem::path& pluginDir);
