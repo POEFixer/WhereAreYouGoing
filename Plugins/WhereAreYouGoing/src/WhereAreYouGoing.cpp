@@ -34,7 +34,7 @@
 POEFIXER_PLUGIN_INFO(
     "WhereAreYouGoing",
     "Where Are You Going",
-    "1.0.7",
+    "1.0.8",
     "KaiEKum, POEFixer",
     "Draws a ring on the ground around rare and unique monsters (or any rarity you pick) and can show a line to where each one is going.")
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.8
+
+- Built with the plugin SDK headers of POEFixer 438. Nothing changes in what the plugin does.
+
 ## 1.0.7
 
 - Settings that cannot be saved are named in the program log with the cause, and a power loss right after a change no longer empties them.
